@@ -1,0 +1,8 @@
+streamlit
+pandas
+numpy
+prophet
+scikit-learn
+plotly
+gdown
+holidays
