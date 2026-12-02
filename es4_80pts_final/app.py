@@ -84,7 +84,19 @@ with tab_forecast:
         fig.update_layout(title=f"{producto} · {bodega}", xaxis_title="Fecha", yaxis_title="Unidades/día")
         st.plotly_chart(fig, width="stretch")
         st.subheader("Pronóstico diario")
-        st.dataframe(forecast, width="stretch")
+        st.dataframe(
+            forecast,
+            column_order=["ds", "yhat", "yhat_lower", "yhat_upper"],
+            column_config={
+                "ds": st.column_config.DatetimeColumn("Fecha", format="YYYY-MM-DD"),
+                "yhat": st.column_config.NumberColumn("Pronóstico", format="%.2f"),
+                "yhat_lower": st.column_config.NumberColumn("Banda inferior", format="%.2f"),
+                "yhat_upper": st.column_config.NumberColumn("Banda superior", format="%.2f"),
+            },
+            hide_index=True,
+            width="stretch",
+            alt="Pronóstico diario de demanda con bandas inferior y superior",
+        )
         st.download_button(
             "Descargar pronóstico CSV",
             forecast.to_csv(index=False).encode("utf-8"),

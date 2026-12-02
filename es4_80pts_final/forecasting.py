@@ -123,7 +123,7 @@ def ejecutar_pronostico(
     model.fit(train_full)
     future = _ciclos(model.make_future_dataframe(periods=int(horizonte_dias), freq="D"))
     forecast = model.predict(future).tail(int(horizonte_dias))
-    forecast = forecast[["ds", "yhat", "yhat_lower", "yhat_upper"]].copy()
+    forecast = forecast[["ds", "yhat", "yhat_lower", "yhat_upper"]].copy().reset_index(drop=True)
     forecast[["yhat", "yhat_lower", "yhat_upper"]] = forecast[
         ["yhat", "yhat_lower", "yhat_upper"]
     ].clip(lower=0)
