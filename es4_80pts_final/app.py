@@ -111,7 +111,29 @@ with tab_tests:
                 f"Rango de MAPE observado: {observed_mape.min():.2f}%–"
                 f"{observed_mape.max():.2f}%."
             )
-        st.dataframe(evidence, width="stretch")
+        st.caption(
+            "Los casos con stock holgado validan que la compra neta sea 0; CP-06 usa "
+            "stock cero para comprobar una compra positiva. Despliega cada caso para "
+            "leer sus resultados completos."
+        )
+        st.dataframe(
+            evidence[["Caso #", "Entrada", "Estado"]],
+            column_config={
+                "Caso #": st.column_config.TextColumn(width="small", pinned=True),
+                "Entrada": st.column_config.TextColumn(width="large"),
+                "Estado": st.column_config.TextColumn(width="small"),
+            },
+            hide_index=True,
+            width="stretch",
+            alt="Resumen de estado de los diez casos de aceptación",
+        )
+        for _, case in evidence.iterrows():
+            with st.expander(f"{case['Caso #']} · {case['Estado']}"):
+                st.markdown(f"**Entrada:** {case['Entrada']}")
+                st.markdown("**Resultado esperado**")
+                st.write(case["Resultado esperado"])
+                st.markdown("**Resultado obtenido**")
+                st.write(case["Resultado obtenido"])
         st.download_button(
             "Descargar evidencia CSV",
             evidence.to_csv(index=False).encode("utf-8"),
