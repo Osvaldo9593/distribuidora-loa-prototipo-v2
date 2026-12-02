@@ -1,0 +1,82 @@
+name: Validate ES4 prototypes
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - "es4_20pts_avance/**"
+      - "es4_80pts_final/**"
+      - ".github/workflows/sync_es4.yml"
+      - "train_loa.csv"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r es4_20pts_avance/requirements.txt -r es4_80pts_final/requirements.txt
+
+      - name: Validate required datasets
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          import pandas as pd
+
+          expected = ["date", "store", "item", "sales"]
+          proxy = Path("train_loa.csv")
+          sample = Path("es4_20pts_avance/data/loa_avance_muestra.csv")
+          erp = Path("es4_80pts_final/data/erp_loa_simulado.csv")
+          assert proxy.is_file(), f"Missing {proxy}"
+          assert sample.is_file(), f"Missing {sample}"
+          assert erp.is_file(), f"Missing {erp}"
+          sample_df = pd.read_csv(sample)
+          erp_df = pd.read_csv(erp)
+          assert list(sample_df.columns) == expected
+          assert len(sample_df) == 18_260
+          assert list(erp_df.columns) == ["date", "store", "sku", "sales", "stock"]
+          assert len(erp_df) == 18_260
+          assert ((erp_df["sales"] == 0) & (erp_df["stock"] == 0)).any()
+          assert ((erp_df["sales"] > 0) & (erp_df["stock"] == 0)).any()
+          assert (erp_df["stock"] > erp_df["sales"]).any()
+          print("CSV structures and controlled inventory scenarios validated.")
+          PY
+
+      - name: Compile both prototypes
+        run: python -m compileall -q es4_20pts_avance es4_80pts_final
+
+      - name: Test 20-point loader
+        working-directory: es4_20pts_avance
+        run: |
+          python - <<'PY'
+          import os
+          import data_loader
+
+          sample = data_loader.cargar_datos()
+          assert len(sample) == 18_260
+          data_loader.DATA_CSV = os.path.join(data_loader.BASE_DIR, "data", "missing.csv")
+          fallback = data_loader.cargar_datos()
+          assert len(fallback) == 18_260
+          print("Advance sample and root-proxy fallback validated.")
+          PY
+
+      - name: Test final loader and 10 cases
+        working-directory: es4_80pts_final
+        run: |
+          python -c "from data_loader import cargar_datos; df = cargar_datos('erp_simulado'); assert len(df) == 18260; print(f'Loaded {len(df)} ERP simulation records')"
+          python -c "from test_runner import ejecutar_10_casos_prueba; df = ejecutar_10_casos_prueba(); assert len(df) == 10 and df['Estado'].eq('Aprobado').all(), df.to_string(index=False); print('All 10 acceptance cases passed')"
